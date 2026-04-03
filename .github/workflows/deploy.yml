@@ -1,0 +1,43 @@
+name: Build and Deploy to Azure
+
+on:
+  push:
+    branches:
+      - toAzure
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout du repository
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Donner les droits au wrapper Gradle
+        run: chmod +x ./gradlew
+
+      - name: Build du projet Spring Boot
+        run: ./gradlew build
+
+      - name: Build de l'image Docker
+        run: docker build -t yousra2025/devops-springboot:1.0 .
+
+      - name: Login à Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+      - name: Push vers Docker Hub
+        run: docker push yousra2025/devops-springboot:1.0
+
+      - name: Déploiement sur Azure Web App
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: TON_NOM_APP_AZURE
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          images: 'yousra2025/devops-springboot:1.0'
