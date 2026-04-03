@@ -1,0 +1,35 @@
+name: Build and Deploy to Azure
+
+on:
+  push:
+    branches:
+      - toAzure
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Give permission to gradlew
+        run: chmod +x ./gradlew
+
+      - name: Build Spring Boot
+        run: ./gradlew build
+
+      - name: Build Docker image
+        run: docker build -t yousra2025/devops-springboot:1.0 .
+
+      - name: Login Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+      - name: Push Docker image
+        run: docker push yousra2025/devops-springboot:1.0
