@@ -18,18 +18,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Give permission to gradlew
         run: chmod +x ./gradlew
+        working-directory: ./demo
 
       - name: Build Spring Boot
         run: ./gradlew build
+        working-directory: ./demo
 
       - name: Build Docker image
         run: docker build -t yousra2025/devops-springboot:1.0 .
+        working-directory: ./demo
 
       - name: Login Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
 
       - name: Push Docker image
         run: docker push yousra2025/devops-springboot:1.0
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: TON_NOM_APP_AZURE
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          images: 'yousra2025/devops-springboot:1.0'
